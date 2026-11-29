@@ -34,7 +34,7 @@ function article(p, standalone=false) {
 }
 export function page(title,active,content,{ admin = false } = {}) {
   const menu=[['index.html','글'],['career.html','경력'],['archive.html','지난 글']].map(([path,name])=>'<a href="'+path+'"'+(active===name?' aria-current="page"':'')+'>'+name+'</a>').join('');
-  return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#fcfcf9"><link rel="icon" href="data:,"><title>사이사이 · '+escape(title)+'</title><link rel="stylesheet" href="journal.css"></head><body><a class="skip" href="#content">본문으로</a><header><div class="mast"><a class="name" href="index.html">사이사이</a><nav aria-label="주 메뉴">'+menu+'</nav></div></header><main id="content" tabindex="-1">'+content+'</main><footer>사이사이 '+(admin?'<a href="/admin">관리자</a>':'<a href="write.html">글 올리기</a>')+'</footer></body></html>';
+  return '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#fcfcf9"><link rel="icon" href="data:,"><title>yellowbear.blog · '+escape(title)+'</title><link rel="stylesheet" href="journal.css"></head><body><a class="skip" href="#content">본문으로</a><header><div class="mast"><a class="name" href="index.html">yellowbear.blog</a><nav aria-label="주 메뉴">'+menu+'</nav></div></header><main id="content" tabindex="-1">'+content+'</main><footer>yellowbear.blog '+(admin?'<a href="/admin">관리자</a>':'<a href="write.html">글 올리기</a>')+'</footer></body></html>';
 }
 function categoryNav(names, current) {
   const links=[['index.html','전체',null],...names.map(n=>[categoryPath(n),n,n])];
@@ -42,12 +42,13 @@ function categoryNav(names, current) {
 }
 export function buildPages(entries,options) {
   const posts=[...entries].sort((a,b)=>b.date.localeCompare(a.date));
-  const names=[...new Set(posts.map(p=>p.category))];
+  const names=[...new Set([...(options?.admin?['일','생활']:[]),...posts.map(p=>p.category)])];
   const pages=new Map();
-  const rail='<aside><h2>지난 글</h2><ul>'+posts.slice(1,4).map(p=>'<li><a href="'+postPath(p)+'">'+escape(p.title)+'</a></li>').join('')+'</ul><a class="subtle" href="archive.html">연도별로 보기</a></aside>';
+  const rail=options?.admin && posts.length<2 ? '' : '<aside><h2>지난 글</h2><ul>'+posts.slice(1,4).map(p=>'<li><a href="'+postPath(p)+'">'+escape(p.title)+'</a></li>').join('')+'</ul><a class="subtle" href="archive.html">연도별로 보기</a></aside>';
   for(const name of [null,...names]) {
     const list=name===null?posts:posts.filter(p=>p.category===name);
-    const feed='<h1 class="sr">'+escape(name??'최근 글')+'</h1>'+categoryNav(names,name)+'<div class="layout"><div class="feed">'+list.map(p=>article(p)).join('')+'</div>'+rail+'</div>';
+    const articles=list.length?list.map(p=>article(p)).join(''):'<p class="empty">아직 공개된 글이 없습니다.</p>';
+    const feed='<h1 class="sr">'+escape(name??'최근 글')+'</h1>'+categoryNav(names,name)+'<div class="layout"><div class="feed">'+articles+'</div>'+rail+'</div>';
     pages.set(name===null?'index.html':categoryPath(name),page(name??'글','글',feed,options));
   }
   for(const p of posts) {
@@ -55,6 +56,6 @@ export function buildPages(entries,options) {
   }
   const years=[...new Set(posts.map(p=>p.date.slice(0,4)))];
   const archive=years.map(year=>'<section class="year"><h2>'+year+'</h2><ol>'+posts.filter(p=>p.date.startsWith(year)).map(p=>'<li><time datetime="'+p.date+'">'+p.date.slice(5).replace('-','.')+'</time><a href="'+postPath(p)+'">'+escape(p.title)+'</a></li>').join('')+'</ol></section>').join('');
-  pages.set('archive.html',page('지난 글','지난 글','<div class="narrow"><h1>지난 글</h1>'+archive+'</div>',options));
+  pages.set('archive.html',page('지난 글','지난 글','<div class="narrow"><h1>지난 글</h1>'+(archive||'<p>아직 공개된 글이 없습니다.</p>')+'</div>',options));
   return pages;
 }

@@ -1,12 +1,14 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "saisai-journal",
+  "name": "yellowbear-blog",
   "main": "worker/index.mjs",
   "compatibility_date": "2026-11-29",
   "compatibility_flags": ["nodejs_compat"],
-  "workers_dev": true,
+  "workers_dev": false,
+  "routes": [{"pattern": "blog.yellowbear.win", "custom_domain": true}],
   "preview_urls": false,
   "keep_vars": true,
+  "vars": {"GITHUB_REPO": "jykim632/journal"},
   "upload_source_maps": true,
   "observability": {
     "enabled": true,

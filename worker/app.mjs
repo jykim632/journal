@@ -58,7 +58,6 @@ async function requestJSON(request) {
 }
 
 function github(env,id,transport) {
-  if (!env.GITHUB_TOKEN || !/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO??'')) throw new Error('GitHub configuration missing');
   const branch=env.GITHUB_BRANCH || 'main';
   const root=env.GITHUB_POSTS_DIR || 'posts';
   if (!root.split('/').every(segment=>/^[a-zA-Z0-9_-]+$/.test(segment))) throw new Error('Invalid posts directory');
@@ -104,6 +103,9 @@ export function createApp({ adminHTML, adminJS, authorize=verifiedOwner, transpo
         return new Response(adminJS,{headers:{...privateHeaders,'Content-Type':'text/javascript; charset=utf-8'}});
       }
       if (path!=='/admin/api/post') return problem('페이지를 찾을 수 없습니다.',404);
+      if (!/^[\w.-]+\/[\w.-]+$/.test(env.GITHUB_REPO??'') || !env.GITHUB_TOKEN) {
+        return problem('GitHub 발행 설정이 필요합니다. Worker의 GITHUB_REPO와 GITHUB_TOKEN을 확인해 주세요.',503);
+      }
 
       let post, expected;
       const id=url.searchParams.get('id');

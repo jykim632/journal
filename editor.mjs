@@ -110,7 +110,7 @@ get('download').addEventListener('click', async () => {
     const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
     const anchor=document.createElement('a');
     anchor.href=url;
-    anchor.download='saisai-'+localDate()+'.zip';
+    anchor.download='yellowbear.blog-'+localDate()+'.zip';
     document.body.append(anchor);
     anchor.click();
     anchor.remove();

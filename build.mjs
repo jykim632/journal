@@ -8,9 +8,10 @@ const files = (await readdir(source).catch(error => {
   if (error.code !== 'ENOENT') throw error;
   return [];
 })).filter(file => file.endsWith('.md')).sort();
-const posts = await Promise.all(files.map(async file =>
+const sourcePosts = await Promise.all(files.map(async file =>
   parseSource(file.slice(0,-3),await readFile(new URL(encodeURIComponent(file),source),'utf8'))
 ));
+const posts = process.argv.includes("--include-samples") ? sourcePosts : sourcePosts.filter(post => !post.sample);
 const pages = buildPages(posts,{ admin:true });
 const versions = await Promise.all(posts.map(async post => [post.id,await revision(post)]));
 const exampleCareer = posts.some(post => post.id==='handover' && post.sample) &&
@@ -25,7 +26,7 @@ if (exampleCareer) {
     '<p>등록된 경력 기록이 없습니다.</p>';
   pages.set('career.html',page('경력','경력','<div class="narrow"><h1>경력</h1>'+records+'</div>',{admin:true}));
 }
-pages.set('publication.json',JSON.stringify({versions:Object.fromEntries(versions),categories:[...new Set(posts.map(post=>post.category))]}));
+pages.set('publication.json',JSON.stringify({versions:Object.fromEntries(versions),categories:[...new Set(['일','생활', ...posts.map(post=>post.category)])]}));
 await rm(dist,{recursive:true,force:true});
 await mkdir(new URL('vendor/',dist),{recursive:true});
 await Promise.all([
