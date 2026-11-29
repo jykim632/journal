@@ -35,6 +35,7 @@ function mock() {
     authorize:(request,env)=>verifiedOwner(request,env,()=>keySet),
     transport:async(url,options)=>{
       assert.match(url.pathname,/\/contents\/posts\//);
+      assert.equal(options.redirect,'manual');
       if (options.method==='PUT') {
         const data=JSON.parse(options.body);
         assert.equal(data.sha,record?.sha);

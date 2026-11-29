@@ -68,7 +68,7 @@ function github(env,id,transport) {
     async read() {
       const readURL=new URL(url);
       readURL.searchParams.set('ref',branch);
-      const response=await transport(readURL,{headers,redirect:'error'});
+      const response=await transport(readURL,{headers,redirect:'manual'});
       if (response.status===404) return null;
       if (!response.ok) throw new Error('GitHub read failed ('+response.status+')');
       const entry=await response.json();
@@ -77,7 +77,7 @@ function github(env,id,transport) {
       return { post:parseSource(id,source), source, sha:entry.sha };
     },
     async save(post,source,sha) {
-      return transport(url,{method:'PUT',headers,redirect:'error',body:JSON.stringify({
+      return transport(url,{method:'PUT',headers,redirect:'manual',body:JSON.stringify({
         message:(sha?'Update ':'Publish ')+post.id, content:Buffer.from(source,'utf8').toString('base64'),
         branch, ...(sha ? {sha} : {})
       })});
