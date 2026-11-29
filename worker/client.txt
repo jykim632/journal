@@ -1,0 +1,146 @@
+import { bodyHTML, postPath, readMarkdown } from '/site.mjs';
+
+const get = id => document.getElementById(id);
+const fileInput=get('file');
+const form=get('draft');
+const publish=get('publish');
+const check=get('check');
+const postLink=get('open-post');
+const status=get('status');
+const storageKey='saisai-publication';
+let draft;
+let busy=false;
+let last;
+let pollGeneration=0;
+
+async function request(path,options) {
+  const response=await fetch(path,{cache:'no-store',...options});
+  if (response.status===401 || response.status===403 || response.redirected) throw new Error('관리자 세션을 다시 확인해 주세요. 원본 파일은 그대로 사용할 수 있습니다.');
+  if (response.status===409) throw new Error((await response.json()).message);
+  if (!response.ok) throw new Error((await response.json().catch(()=>null))?.message ?? '연결을 확인하고 다시 시도해 주세요.');
+  return response.json();
+}
+
+const manifest = () => request('/publication.json');
+function fillCategories(categories) {
+  get('categories').replaceChildren(...categories.map(category=>{
+    const option=document.createElement('option');
+    option.value=category;
+    return option;
+  }));
+}
+function setBusy(value) {
+  busy=value;
+  fileInput.disabled=value;
+  publish.disabled=value;
+}
+function localDate() {
+  const now=new Date();
+  return [now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
+}
+function say(message,focus=false) {
+  status.textContent=message;
+  if (focus) status.focus();
+}
+
+async function verifyPublication(initialMessage) {
+  const operation=++pollGeneration;
+  const target=last;
+  postLink.hidden=true;
+  check.hidden=true;
+  say(initialMessage);
+  for (let i=0;i<30;i++) {
+    let data;
+    try {
+      data=await manifest();
+    } catch {
+      if (operation!==pollGeneration) return;
+      say('원본은 저장됐습니다. 연결을 확인한 뒤 공개 상태를 다시 확인해 주세요.');
+      check.hidden=false;
+      return;
+    }
+    if (operation!==pollGeneration) return;
+    if (Object.hasOwn(data.versions,target.id)&&data.versions[target.id]===target.version) {
+      postLink.href='/'+postPath(target);
+      postLink.hidden=false;
+      say('공개됐습니다.');
+      return;
+    }
+    if (i===0) say('원본 저장됨 · 사이트 반영을 기다리는 중입니다.');
+    await new Promise(resolve=>setTimeout(resolve,4000));
+    if (operation!==pollGeneration) return;
+  }
+  say('아직 이 버전의 공개를 확인하지 못했습니다. 잠시 후 다시 확인하거나 Workers Builds에서 빌드 결과를 확인해 주세요.');
+  check.hidden=false;
+}
+check.addEventListener('click',()=>verifyPublication('공개 상태를 확인하고 있습니다.'));
+
+fileInput.addEventListener('change',async()=>{
+  const file=fileInput.files[0];
+  if (!file || busy) return;
+  setBusy(true);
+  pollGeneration++;
+  postLink.hidden=true;
+  check.hidden=!last;
+  form.hidden=true;
+  draft=undefined;
+  say('파일과 기존 글을 확인하고 있습니다.');
+  try {
+    if (file.size>128*1024) throw new Error('128KB 이하의 Markdown 파일을 선택해 주세요.');
+    const post=readMarkdown(await file.text(),file.name);
+    if (post.title.length>180) throw new Error('Markdown 제목을 180자 이내로 줄여 주세요.');
+    const rendered=bodyHTML(post);
+    const existing=await request('/admin/api/post?id='+encodeURIComponent(post.id));
+    get('preview').innerHTML=rendered;
+    get('preview-title').textContent=post.title;
+    get('title').value=post.title;
+    get('category').value=existing.category ?? '생활';
+    get('date').value=existing.date ?? localDate();
+    get('existing').textContent=existing.sha ? '“'+existing.title+'”의 내용이 바뀝니다. 글 주소는 /'+postPath(post)+' 입니다.' : '';
+    get('existing').hidden=!existing.sha;
+    publish.textContent=existing.sha?'수정 사항 발행':'글 발행';
+    draft={...post,sha:existing.sha};
+    form.hidden=false;
+    say('');
+    get('title').focus();
+  } catch (error) {
+    fileInput.value='';
+    say(error.message,true);
+  } finally {
+    setBusy(false);
+  }
+});
+get('title').addEventListener('input',()=>{get('preview-title').textContent=get('title').value;});
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if (!draft || busy) return;
+  const title=get('title').value.trim();
+  const category=get('category').value.trim();
+  if (!title || !category) { say('제목과 카테고리를 입력해 주세요.',true); return; }
+  setBusy(true);
+  say('GitHub에 원본을 저장하는 중입니다.',true);
+  try {
+    last=await request('/admin/api/post?id='+encodeURIComponent(draft.id),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({...draft,title,category,date:get('date').value})
+    });
+    try { sessionStorage.setItem(storageKey,JSON.stringify(last)); } catch { /* The current tab can still track the result. */ }
+    draft=undefined;
+    fileInput.value='';
+    form.hidden=true;
+    void verifyPublication('원본 저장됨 · 공개 상태를 확인하는 중입니다.');
+  } catch (error) {
+    say(error.message,true);
+  } finally {
+    setBusy(false);
+  }
+});
+
+try {
+  fillCategories((await manifest()).categories);
+} catch {
+  fillCategories(['일','생활']);
+}
+fileInput.disabled=false;
+try { last=JSON.parse(sessionStorage.getItem(storageKey)); } catch { /* Restoration is optional. */ }
+if (last?.id && last.version) verifyPublication('최근 발행의 공개 상태를 확인하고 있습니다.');

@@ -1,0 +1,24 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#fcfcf9"><link rel="icon" href="data:,"><title>사이사이 · 글 올리기</title><link rel="stylesheet" href="journal.css"></head><body><a class="skip" href="#content">본문으로</a><header><div class="mast"><a class="name" href="index.html">사이사이</a><nav aria-label="주 메뉴"><a href="index.html">글</a><a href="career.html">경력</a><a href="archive.html">지난 글</a></nav></div></header><main id="content" tabindex="-1"><div class="author narrow">
+  <h1>글 올리기</h1>
+  <p>Markdown 파일을 선택하고 본문을 확인하세요. 추가한 글은 이 탭에 보관되며, 정적 사이트 ZIP으로 저장할 수 있습니다.</p>
+  <label for="file">Markdown 파일</label>
+  <input id="file" type="file" accept=".md,text/markdown">
+  <p class="hint">첫 줄의 # 제목을 사용합니다. 제목이 없으면 파일 이름을 씁니다. 본문 이미지는 https 주소로 넣어 주세요.</p>
+  <form id="form" hidden>
+    <label for="title">제목</label><input id="title" required maxlength="180">
+    <div class="fields"><div><label for="category">카테고리</label><input id="category" list="known-categories" required maxlength="32"><datalist id="known-categories"></datalist></div>
+    <div><label for="date">날짜</label><input id="date" type="date" required min="0001-01-01" max="9999-12-31"></div></div>
+    <h2>미리보기</h2>
+    <div class="feed preview"><article><h3 id="preview-title"></h3><div id="preview-body"></div></article></div>
+    <button id="add" type="submit">내보낼 글에 추가</button>
+  </form>
+  <div class="export-panel">
+    <h2>내보낼 글</h2><ul id="changes"></ul>
+    <p id="count"></p>
+    <button id="download" type="button" disabled>정적 사이트 ZIP 저장</button>
+    <p class="hint">ZIP을 풀어 정적 호스팅에 배포하면 공개됩니다. 다음 글은 배포한 사이트의 ‘글 올리기’에서 이어서 추가하세요.</p>
+  </div>
+  <p id="status" role="status" aria-live="polite"></p>
+</div>
+<script defer src="vendor/fflate.js"></script><script type="module" src="editor.mjs"></script>
+</main><footer>사이사이 <a href="write.html">글 올리기</a></footer></body></html>
